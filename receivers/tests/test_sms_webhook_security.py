@@ -9,6 +9,7 @@ from rest_framework import status
 
 from expenses.models import Expense
 from receivers.externals.exchange_rate.api_client import ExchangeRateError
+from receivers.externals.notion.api_client import NotionError
 from receivers.throttling import SMSWebhookThrottle
 
 URL = "/receivers/webhook/"
@@ -94,9 +95,16 @@ class TestWebhookCancellation:
 @pytest.mark.django_db
 class TestWebhookFailures:
     def test_notion_failure_returns_503_and_rolls_back(self, client):
-        with patch(NOTION_CREATE, side_effect=RuntimeError("down")):
+        with patch(NOTION_CREATE, side_effect=NotionError("down")):
             response = _post(client)
         assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+        assert not Expense.objects.exists()
+
+    def test_unexpected_error_is_not_reported_as_notion_failure(self, client):
+        """Notion 장애가 아닌 예외(코드 버그 등)를 503으로 덮으면 포워더가 재시도만 반복하고 원인이 묻힌다."""
+        with patch(NOTION_CREATE, side_effect=RuntimeError("bug")):
+            with pytest.raises(RuntimeError):
+                _post(client)
         assert not Expense.objects.exists()
 
     def test_db_failure_skips_notion(self, client):

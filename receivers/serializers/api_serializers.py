@@ -5,6 +5,7 @@ from rest_framework.exceptions import APIException, ValidationError
 
 from receivers.constants import ParseSMSErrorMessages
 from receivers.externals.exchange_rate.api_client import ExchangeRateError
+from receivers.externals.notion.api_client import NotionError
 from receivers.services.card_payment_service import record_card_payment
 from receivers.services.parse_sms_service import ParseSMSService
 
@@ -62,7 +63,6 @@ class SMSReceiverPostSerializer(serializers.Serializer):
         try:
             return record_card_payment(self.parsed_result)
         except ExchangeRateError:
-            # RuntimeError의 하위 클래스이므로 Notion 실패보다 먼저 잡는다.
             raise ExchangeRateUnavailable()
-        except RuntimeError:
+        except NotionError:
             raise NotionUnavailable()

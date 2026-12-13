@@ -19,6 +19,14 @@ NOTION_EXPENSE_DB_QUERY_URL = settings.NOTION_EXPENSE_DB_QUERY_URL
 NOTION_BUDGET_DB_QUERY_URL = settings.NOTION_BUDGET_DB_QUERY_URL
 
 
+class NotionError(Exception):
+    """Notion API 요청 실패(연결 오류, 오류 응답).
+
+    웹훅은 503, 가져오기 API는 502로 응답한다. 일반 RuntimeError로 두면
+    코드 버그로 난 예외까지 Notion 장애로 보고되어 원인이 묻힌다.
+    """
+
+
 class NotionClient:
     """Notion API와 통신하는 클라이언트."""
 
@@ -48,7 +56,7 @@ class NotionClient:
             parse_result: amount, item, payment_method(label), spent_at(date), memo(선택)
 
         Raises:
-            RuntimeError: Notion API 요청 실패 시
+            NotionError: Notion API 요청 실패 시
         """
         amount, item, payment_method, spent_at = (
             parse_result.get("amount"),
@@ -77,10 +85,10 @@ class NotionClient:
                 timeout=10,
             )
         except requests.RequestException as e:
-            raise RuntimeError(f"Notion API 요청 실패: {e}") from e
+            raise NotionError(f"Notion API 요청 실패: {e}") from e
 
         if response.status_code >= 400:
-            raise RuntimeError(f"Notion 응답 코드: {response.status_code}")
+            raise NotionError(f"Notion 응답 코드: {response.status_code}")
 
     # ──────────────────────────────────────────────
     # Notion → DB 마이그레이션
@@ -99,10 +107,10 @@ class NotionClient:
                     timeout=30,
                 )
             except requests.RequestException as e:
-                raise RuntimeError(f"Notion API 요청 실패: {e}") from e
+                raise NotionError(f"Notion API 요청 실패: {e}") from e
 
             if response.status_code >= 400:
-                raise RuntimeError(f"Notion 응답 코드: {response.status_code}")
+                raise NotionError(f"Notion 응답 코드: {response.status_code}")
 
             data = response.json()
             pages.extend(data.get("results", []))
@@ -298,7 +306,7 @@ class NotionClient:
             }
 
         Raises:
-            RuntimeError: Notion API 요청 실패 시
+            NotionError: Notion API 요청 실패 시
         """
         return self._migrate_pages_to_db(
             url=NOTION_EXPENSE_DB_QUERY_URL,
