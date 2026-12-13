@@ -15,11 +15,9 @@ from expenses.pagination import DefaultPagination
 from expenses.serializers.api_serializers import (
     ExpenseBreakdownSerializer,
     ExpenseSummarySerializer,
-    NotionExpenseMigrateSerializer,
 )
 from expenses.serializers.model_serializers import ExpenseSerializer
 from expenses.services.expense_breakdown_service import breakdown_expenses
-from expenses.views.notion_migration import run_notion_migration
 
 
 @extend_schema_view(
@@ -48,14 +46,6 @@ class ExpenseViewSet(ModelViewSet):
         "memo",
     ]
     ordering = ["-spent_at"]
-
-    @extend_schema(
-        summary="Notion data > Expense 모델로 마이그레이션",
-        request=NotionExpenseMigrateSerializer,
-    )
-    @action(detail=False, methods=["post"], url_path="migrate-expenses-from-notion")
-    def migrate_expenses_from_notion(self, request, *args, **kwargs):
-        return run_notion_migration(NotionExpenseMigrateSerializer, request.data)
 
     @extend_schema(
         summary="카테고리 / 서브카테고리 / 결제수단 값 조회",

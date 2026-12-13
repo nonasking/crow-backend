@@ -36,7 +36,6 @@ jobs:
       DATABASE_PORT: "5432"
       NOTION_TOKEN: ci-dummy-token
       NOTION_EXPENSE_DATABASE_ID: ci-dummy-expense-db
-      NOTION_BUDGET_DATABASE_ID: ci-dummy-budget-db
       NOTION_VERSION: "2022-06-28"
 
     steps:

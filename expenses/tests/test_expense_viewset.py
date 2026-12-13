@@ -1,5 +1,3 @@
-from unittest.mock import patch
-
 import pytest
 from rest_framework import status
 
@@ -75,21 +73,6 @@ def test_auto_classified_is_read_only_on_create(auth_client):
     assert response.data["auto_classified"] is False
     created = Expense.objects.get(id=response.data["id"])
     assert created.auto_classified is False
-
-
-@pytest.mark.django_db
-@patch("receivers.externals.notion.api_client.NotionClient.migrate_expense_to_db")
-def test_migrate_notion_data_to_expense(mock_migrate, auth_client):
-    migrate_result = {"total": 3, "created": 2, "skipped": 1, "errors": []}
-    mock_migrate.return_value = migrate_result
-    url = "/expenses/expenses/migrate-expenses-from-notion/"
-    response = auth_client.post(url, content_type="application/json")
-
-    assert response.status_code == status.HTTP_200_OK
-    assert response.data["total"] == migrate_result["total"]
-    assert response.data["created"] == migrate_result["created"]
-    assert response.data["skipped"] == migrate_result["skipped"]
-    assert response.data["errors"] == migrate_result["errors"]
 
 
 @pytest.mark.django_db
