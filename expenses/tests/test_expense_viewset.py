@@ -268,3 +268,33 @@ def test_ordering_ties_are_broken_by_id(auth_client):
     response = auth_client.get("/expenses/expenses/?ordering=memo")
 
     assert [row["id"] for row in response.data["results"]] == sorted(ids, reverse=True)
+
+
+@pytest.mark.django_db
+def test_options_endpoint_lists_choices(auth_client):
+    response = auth_client.get("/expenses/expenses/options/")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert {"value": ExpenseCategoryEnum.FOOD, "label": "식대"} in response.data["categories"]
+    assert response.data["category_subcategory_map"][ExpenseCategoryEnum.FOOD] == list(
+        CATEGORY_SUBCATEGORY_MAP[ExpenseCategoryEnum.FOOD]
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("detail", [False, True])
+def test_http_options_returns_metadata(auth_client, detail):
+    """선택지 조회 액션이 HTTP OPTIONS 처리기를 덮어쓰지 않는다 (상세 경로는 예전에 500)."""
+    expense = Expense.objects.create(
+        amount=1,
+        spent_at="2024-01-01",
+        category=ExpenseCategoryEnum.UNSETTLED,
+        sub_category=ExpenseSubCategoryEnum.UNSETTLED,
+    )
+    url = f"/expenses/expenses/{expense.id}/" if detail else "/expenses/expenses/"
+
+    response = auth_client.options(url)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert "renders" in response.data
+    assert "categories" not in response.data

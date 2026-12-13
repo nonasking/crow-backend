@@ -60,8 +60,10 @@ class ExpenseViewSet(ModelViewSet):
     @extend_schema(
         summary="카테고리 / 서브카테고리 / 결제수단 값 조회",
     )
-    @action(detail=False, methods=["get"])
-    def options(self, request):
+    # 메서드 이름을 options로 두면 HTTP OPTIONS 처리기(APIView.options)를 덮어써서
+    # OPTIONS 요청이 메타데이터 대신 이 목록을 받고, 상세 경로에서는 pk 인자 때문에 500이 난다.
+    @action(detail=False, methods=["get"], url_path="options", url_name="options")
+    def choices(self, request):
         def to_options(enum):
             return [{"value": value, "label": label} for value, label in enum.choices]
 
