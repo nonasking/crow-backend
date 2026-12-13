@@ -94,9 +94,23 @@ class ExpenseViewSet(ModelViewSet):
         queryset = self.filter_queryset(self.get_queryset())
         return Response(breakdown_expenses(queryset))
 
-    @extend_schema(summary="지출 요약 조회")
-    @action(detail=False, methods=["get"], serializer_class=ExpenseSummarySerializer)
+    @extend_schema(
+        summary="지출 요약 조회",
+        description=(
+            "지출 합계·건수는 목록 API와 같은 필터를 적용해 센다. "
+            "예산은 대분류·소분류 필터만 반영한다."
+        ),
+        filters=True,
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        serializer_class=ExpenseSummarySerializer,
+        pagination_class=None,
+    )
     def summary(self, request):
         serializer = self.get_serializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
-        return Response(serializer.summary())
+        # 차트 집계(breakdown)와 같이 목록 필터를 그대로 써서 표·차트·합계 숫자가 어긋나지 않게 한다.
+        expenses = self.filter_queryset(self.get_queryset())
+        return Response(serializer.summary(expenses))
