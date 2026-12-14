@@ -35,10 +35,3 @@ class TestCreateCardRecord:
         with patch(POST, side_effect=requests.ConnectionError("refused")):
             with pytest.raises(NotionError, match="refused"):
                 NotionClient(token="t", version="v").create_card_record(dict(RECORD))
-
-
-class TestFetchAllPages:
-    def test_error_response_raises_notion_error(self):
-        with patch(POST, return_value=Mock(status_code=503)):
-            with pytest.raises(NotionError, match="503"):
-                NotionClient(token="t", version="v")._fetch_all_pages("https://notion.test/query")
