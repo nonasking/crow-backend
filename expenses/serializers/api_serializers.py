@@ -39,15 +39,17 @@ class ExpenseSummarySerializer(serializers.Serializer):
         attrs["month"] = attrs.get("month", today.month)
         return attrs
 
-    def summary(self):
+    def summary(self, expenses):
+        """expenses: 목록 API와 같은 필터를 적용한 지출 queryset"""
         data = self.validated_data
         categories = data.get("category")
         sub_categories = data.get("sub_category")
         return summarize_expenses(
             year=data["year"],
             month=data["month"],
-            categories=categories.split(",") if categories else None,
-            sub_categories=sub_categories.split(",") if sub_categories else None,
+            expenses=expenses,
+            budget_categories=categories.split(",") if categories else None,
+            budget_sub_categories=sub_categories.split(",") if sub_categories else None,
             spent_at_after=data.get("spent_at_after"),
             spent_at_before=data.get("spent_at_before"),
         )

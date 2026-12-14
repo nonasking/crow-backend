@@ -2,6 +2,8 @@ from django.db import IntegrityError, transaction
 from rest_framework import status
 from rest_framework.response import Response
 
+from receivers.externals.notion.api_client import NotionError
+
 
 BUDGET_UNIQUE_CONSTRAINT = "unique_budget_per_month"
 
@@ -20,7 +22,7 @@ def run_notion_migration(serializer_class, data) -> Response:
         # 일부만 들어간 채로 끝나지 않도록 한 번에 커밋하거나 전부 되돌린다.
         with transaction.atomic():
             result = serializer.save()
-    except RuntimeError as e:
+    except NotionError as e:
         return Response({"detail": str(e)}, status=status.HTTP_502_BAD_GATEWAY)
     except IntegrityError as e:
         # 예산의 (연, 월, 대분류, 소분류) unique 제약 위반만 사용자가 고칠 수 있는 충돌이다.

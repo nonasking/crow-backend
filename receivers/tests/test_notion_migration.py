@@ -9,7 +9,7 @@ from expenses.constants import (
     ExpenseSubCategoryEnum,
 )
 from expenses.models import Budget, Expense
-from receivers.externals.notion.api_client import NotionClient
+from receivers.externals.notion.api_client import NotionClient, NotionError
 
 
 def _select(name):
@@ -213,3 +213,16 @@ def test_non_budget_integrity_error_is_not_reported_as_conflict(auth_client):
                 data={"skip_duplicates": False},
                 content_type="application/json",
             )
+
+
+@pytest.mark.django_db
+def test_notion_failure_returns_502(auth_client):
+    with patch.object(NotionClient, "_fetch_all_pages", side_effect=NotionError("Notion 응답 코드: 500")):
+        response = auth_client.post(
+            "/expenses/expenses/migrate-expenses-from-notion/",
+            data={},
+            content_type="application/json",
+        )
+
+    assert response.status_code == 502
+    assert response.data["detail"] == "Notion 응답 코드: 500"
