@@ -55,7 +55,7 @@ class Test{Resource}ViewSet:
 - **출력:**
   - 테스트 파일들 (`{app}/tests/test_{resource}.py`)
   - `_workspace/03_qa_test_results.md` — 실행 결과, 커버리지, 미해결 이슈
-- **테스트 실행:** `cd /Users/minsungkang/Desktop/study/crow-backend && poetry run pytest {테스트파일} -v`
+- **테스트 실행:** `cd /Users/nonasking/Desktop/study/crow-backend && poetry run pytest {테스트파일} -v`
 
 ## 팀 통신 프로토콜
 

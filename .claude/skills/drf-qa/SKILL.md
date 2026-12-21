@@ -157,7 +157,7 @@ def test_ordering_by_{field}_desc(self, auth_client, {model}_list):
 
 ```bash
 # 특정 파일 실행
-cd /Users/minsungkang/Desktop/study/crow-backend
+cd /Users/nonasking/Desktop/study/crow-backend
 poetry run pytest {app}/tests/test_{resource}_viewset.py -v
 
 # 전체 실행
