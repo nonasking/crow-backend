@@ -94,7 +94,7 @@ def record_card_payment(parsed: dict) -> Expense:
 
     Raises:
         ExchangeRateError: 외화 결제의 환율 조회 실패 시 (Expense, Notion 모두 기록하지 않음)
-        RuntimeError: Notion API 요청 실패 시 (이 경우 Expense는 저장하지 않음)
+        NotionError: Notion API 요청 실패 시 (이 경우 Expense는 저장하지 않음)
     """
     # 외부 호출이라 트랜잭션 밖에서 먼저 한다.
     parsed = convert_foreign_amount(parsed)

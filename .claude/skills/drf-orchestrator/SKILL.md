@@ -26,7 +26,7 @@ crow-backend 프로젝트에 새로운 DRF 기능을 analyst → backend → qa 
 
 기존 산출물 존재 여부를 확인하여 실행 모드를 결정한다:
 
-1. `/Users/minsungkang/Desktop/study/crow-backend/_workspace/` 디렉토리 존재 여부 확인
+1. `/Users/nonasking/Desktop/study/crow-backend/_workspace/` 디렉토리 존재 여부 확인
 2. 실행 모드 결정:
    - **`_workspace/` 미존재** → 초기 실행. Phase 1로 진행
    - **`_workspace/` 존재 + 특정 에이전트만 재실행 요청** → 해당 에이전트부터 파이프라인 재시작
@@ -37,7 +37,7 @@ crow-backend 프로젝트에 새로운 DRF 기능을 analyst → backend → qa 
 ### Phase 1: 준비
 
 1. 사용자 요청 분석 — 구현할 기능, 앱 위치, 우선순위 파악
-2. `/Users/minsungkang/Desktop/study/crow-backend/_workspace/` 디렉토리 생성
+2. `/Users/nonasking/Desktop/study/crow-backend/_workspace/` 디렉토리 생성
 3. 기존 코드베이스 컨텍스트 수집:
    - 관련 앱의 기존 모델/뷰셋 구조 확인
    - `pyproject.toml`에서 의존성 확인
@@ -61,7 +61,7 @@ TeamCreate(
         {사용자 요청 내용}
 
         [프로젝트 컨텍스트]
-        - 위치: /Users/minsungkang/Desktop/study/crow-backend/
+        - 위치: /Users/nonasking/Desktop/study/crow-backend/
         - 기존 앱: expenses (Expense, Budget 모델), authentication
         - 패턴: ModelViewSet, model_serializers/api_serializers 분리, services 레이어
 
@@ -108,7 +108,7 @@ TeamCreate(
         1. drf-qa 스킬을 읽는다 (.claude/skills/drf-qa/SKILL.md)
         2. _workspace/02_backend_implementation_summary.md와 구현 파일을 읽는다
         3. pytest-django 패턴으로 테스트를 작성한다
-        4. `cd /Users/minsungkang/Desktop/study/crow-backend && poetry run pytest {테스트파일} -v`로 실행한다
+        4. `cd /Users/nonasking/Desktop/study/crow-backend && poetry run pytest {테스트파일} -v`로 실행한다
         5. 실패한 테스트는 SendMessage(to: "backend")로 버그 보고를 보낸다
         6. 모든 테스트 통과 시 _workspace/03_qa_test_results.md를 작성하고 SendMessage(to: "reviewer")로 전달한다
         7. reviewer가 추가 테스트를 요청하면 해당 케이스를 추가하고 재실행한다

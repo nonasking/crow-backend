@@ -68,7 +68,7 @@ class Migration(migrations.Migration):
                             ("BEAUTY", "미용"),
                             ("HOUSEHOLD", "생활용품"),
                             ("PHONE_BILL", "통신비"),
-                            ("ALLOWANCE_MS", "민성자유금"),
+                            ("ALLOWANCE_MS", "nonasking자유금"),
                             ("ALLOWANCE_MK", "민근자유금"),
                             ("ALCOHOL", "주류"),
                             ("BEVERAGE", "음료"),

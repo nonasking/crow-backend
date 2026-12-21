@@ -4,8 +4,8 @@ import requests
 from django.conf import settings
 
 
-class ExchangeRateError(RuntimeError):
-    """환율 조회 실패. Notion 실패(RuntimeError)와 구분해 응답하기 위해 따로 둔다."""
+class ExchangeRateError(Exception):
+    """환율 조회 실패. 웹훅은 Notion 실패와 구분해 503으로 응답한다."""
 
 
 class ExchangeRateClient:

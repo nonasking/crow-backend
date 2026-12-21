@@ -1,15 +1,12 @@
 from django.db import IntegrityError
 from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.viewsets import ModelViewSet
 
 from expenses.filters import BudgetFilter
 from expenses.models import Budget
 from expenses.pagination import DefaultPagination
-from expenses.serializers.api_serializers import NotionBudgetMigrateSerializer
 from expenses.serializers.model_serializers import BudgetSerializer
-from expenses.views.notion_migration import run_notion_migration
 
 
 @extend_schema_view(
@@ -45,11 +42,3 @@ class BudgetViewSet(ModelViewSet):
             raise ValidationError(
                 "해당 연도/월/카테고리/소분류 조합의 예산이 이미 존재합니다."
             )
-
-    @extend_schema(
-        summary="Notion data > Budget 모델로 마이그레이션",
-        request=NotionBudgetMigrateSerializer,
-    )
-    @action(detail=False, methods=["post"], url_path="migrate-budget-from-notion")
-    def migrate_budget_from_notion(self, request, *args, **kwargs):
-        return run_notion_migration(NotionBudgetMigrateSerializer, request.data)

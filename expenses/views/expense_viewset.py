@@ -15,11 +15,9 @@ from expenses.pagination import DefaultPagination
 from expenses.serializers.api_serializers import (
     ExpenseBreakdownSerializer,
     ExpenseSummarySerializer,
-    NotionExpenseMigrateSerializer,
 )
 from expenses.serializers.model_serializers import ExpenseSerializer
 from expenses.services.expense_breakdown_service import breakdown_expenses
-from expenses.views.notion_migration import run_notion_migration
 
 
 @extend_schema_view(
@@ -50,18 +48,12 @@ class ExpenseViewSet(ModelViewSet):
     ordering = ["-spent_at"]
 
     @extend_schema(
-        summary="Notion data > Expense 모델로 마이그레이션",
-        request=NotionExpenseMigrateSerializer,
-    )
-    @action(detail=False, methods=["post"], url_path="migrate-expenses-from-notion")
-    def migrate_expenses_from_notion(self, request, *args, **kwargs):
-        return run_notion_migration(NotionExpenseMigrateSerializer, request.data)
-
-    @extend_schema(
         summary="카테고리 / 서브카테고리 / 결제수단 값 조회",
     )
-    @action(detail=False, methods=["get"])
-    def options(self, request):
+    # 메서드 이름을 options로 두면 HTTP OPTIONS 처리기(APIView.options)를 덮어써서
+    # OPTIONS 요청이 메타데이터 대신 이 목록을 받고, 상세 경로에서는 pk 인자 때문에 500이 난다.
+    @action(detail=False, methods=["get"], url_path="options", url_name="options")
+    def choices(self, request):
         def to_options(enum):
             return [{"value": value, "label": label} for value, label in enum.choices]
 
@@ -92,9 +84,23 @@ class ExpenseViewSet(ModelViewSet):
         queryset = self.filter_queryset(self.get_queryset())
         return Response(breakdown_expenses(queryset))
 
-    @extend_schema(summary="지출 요약 조회")
-    @action(detail=False, methods=["get"], serializer_class=ExpenseSummarySerializer)
+    @extend_schema(
+        summary="지출 요약 조회",
+        description=(
+            "지출 합계·건수는 목록 API와 같은 필터를 적용해 센다. "
+            "예산은 대분류·소분류 필터만 반영한다."
+        ),
+        filters=True,
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        serializer_class=ExpenseSummarySerializer,
+        pagination_class=None,
+    )
     def summary(self, request):
         serializer = self.get_serializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
-        return Response(serializer.summary())
+        # 차트 집계(breakdown)와 같이 목록 필터를 그대로 써서 표·차트·합계 숫자가 어긋나지 않게 한다.
+        expenses = self.filter_queryset(self.get_queryset())
+        return Response(serializer.summary(expenses))

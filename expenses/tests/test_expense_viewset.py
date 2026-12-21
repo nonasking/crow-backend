@@ -1,5 +1,3 @@
-from unittest.mock import patch
-
 import pytest
 from rest_framework import status
 
@@ -75,21 +73,6 @@ def test_auto_classified_is_read_only_on_create(auth_client):
     assert response.data["auto_classified"] is False
     created = Expense.objects.get(id=response.data["id"])
     assert created.auto_classified is False
-
-
-@pytest.mark.django_db
-@patch("receivers.externals.notion.api_client.NotionClient.migrate_expense_to_db")
-def test_migrate_notion_data_to_expense(mock_migrate, auth_client):
-    migrate_result = {"total": 3, "created": 2, "skipped": 1, "errors": []}
-    mock_migrate.return_value = migrate_result
-    url = "/expenses/expenses/migrate-expenses-from-notion/"
-    response = auth_client.post(url, content_type="application/json")
-
-    assert response.status_code == status.HTTP_200_OK
-    assert response.data["total"] == migrate_result["total"]
-    assert response.data["created"] == migrate_result["created"]
-    assert response.data["skipped"] == migrate_result["skipped"]
-    assert response.data["errors"] == migrate_result["errors"]
 
 
 @pytest.mark.django_db
@@ -175,6 +158,44 @@ def test_summary_filters_by_sub_category(auth_client):
     assert response.data["daily_budget"] == 31000
     assert response.data["total_spent"] == 100
     assert response.data["count"] == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "query, expected_total, expected_count",
+    [
+        (f"&payment_method={ExpensePaymentMethodEnum.WOORI}", 300, 2),
+        ("&search=스타벅스", 1100, 2),
+        ("&amount_min=500", 1000, 1),
+    ],
+)
+def test_summary_follows_list_filters(auth_client, query, expected_total, expected_count):
+    """합계·건수는 목록·차트와 같은 필터를 따른다. 예산은 결제방식·금액·검색과 무관하다."""
+    from expenses.models import Budget
+
+    for item, payment_method, amount in [
+        ("스타벅스", ExpensePaymentMethodEnum.SHINHAN, 1000),
+        ("스타벅스", ExpensePaymentMethodEnum.WOORI, 100),
+        ("편의점", ExpensePaymentMethodEnum.WOORI, 200),
+    ]:
+        Expense.objects.create(
+            amount=amount,
+            spent_at="2026-03-05",
+            item=item,
+            payment_method=payment_method,
+            category=ExpenseCategoryEnum.FOOD,
+            sub_category=ExpenseSubCategoryEnum.BEVERAGE,
+        )
+    Budget.objects.create(year=2026, month=3, amount=31000)
+    base = "/expenses/expenses/summary/?year=2026&month=3&spent_at_after=2026-03-01&spent_at_before=2026-03-31"
+
+    summary = auth_client.get(base + query)
+    listed = auth_client.get("/expenses/expenses/?spent_at_after=2026-03-01&spent_at_before=2026-03-31" + query)
+
+    assert summary.status_code == status.HTTP_200_OK
+    assert summary.data["total_spent"] == expected_total
+    assert summary.data["count"] == expected_count == listed.data["count"]
+    assert summary.data["total_budget"] == 31000
 
 
 @pytest.mark.django_db
@@ -268,3 +289,33 @@ def test_ordering_ties_are_broken_by_id(auth_client):
     response = auth_client.get("/expenses/expenses/?ordering=memo")
 
     assert [row["id"] for row in response.data["results"]] == sorted(ids, reverse=True)
+
+
+@pytest.mark.django_db
+def test_options_endpoint_lists_choices(auth_client):
+    response = auth_client.get("/expenses/expenses/options/")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert {"value": ExpenseCategoryEnum.FOOD, "label": "식대"} in response.data["categories"]
+    assert response.data["category_subcategory_map"][ExpenseCategoryEnum.FOOD] == list(
+        CATEGORY_SUBCATEGORY_MAP[ExpenseCategoryEnum.FOOD]
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("detail", [False, True])
+def test_http_options_returns_metadata(auth_client, detail):
+    """선택지 조회 액션이 HTTP OPTIONS 처리기를 덮어쓰지 않는다 (상세 경로는 예전에 500)."""
+    expense = Expense.objects.create(
+        amount=1,
+        spent_at="2024-01-01",
+        category=ExpenseCategoryEnum.UNSETTLED,
+        sub_category=ExpenseSubCategoryEnum.UNSETTLED,
+    )
+    url = f"/expenses/expenses/{expense.id}/" if detail else "/expenses/expenses/"
+
+    response = auth_client.options(url)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert "renders" in response.data
+    assert "categories" not in response.data

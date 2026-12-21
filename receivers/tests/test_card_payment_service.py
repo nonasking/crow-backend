@@ -7,6 +7,7 @@ import pytest
 from expenses.constants import LOCAL_TIMEZONE, ExpensePaymentMethodEnum
 from expenses.models import Expense
 from receivers.externals.exchange_rate.api_client import ExchangeRateError
+from receivers.externals.notion.api_client import NotionError
 from receivers.services.card_payment_service import (
     convert_foreign_amount,
     record_card_payment,
@@ -64,9 +65,9 @@ class TestRecordCardPayment:
     def test_notion_failure_does_not_create_expense(self):
         with patch(
             "receivers.externals.notion.api_client.NotionClient.create_card_record",
-            side_effect=RuntimeError("down"),
+            side_effect=NotionError("down"),
         ):
-            with pytest.raises(RuntimeError):
+            with pytest.raises(NotionError):
                 record_card_payment(dict(self.PARSED))
 
         assert not Expense.objects.exists()

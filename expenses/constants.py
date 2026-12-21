@@ -34,7 +34,7 @@ class ExpenseSubCategoryEnum(models.TextChoices):
     # 통신비
     PHONE_BILL = "PHONE_BILL", "통신비"
     # 자유금
-    ALLOWANCE_MS = "ALLOWANCE_MS", "민성자유금"
+    ALLOWANCE_MS = "ALLOWANCE_MS", "nonasking자유금"
     ALLOWANCE_MK = "ALLOWANCE_MK", "민근자유금"
     # 식대
     ALCOHOL = "ALCOHOL", "주류"
